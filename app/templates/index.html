@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+
+{% block title %}首页 - 养老院管理系统{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">首页仪表盘</h1>
+</div>
+
+<div class="row mb-4">
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-primary shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">在院老人</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">{{ elderly_count }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-users fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-success shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-success text-uppercase mb-1">今日健康记录</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">{{ today_records }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-heartbeat fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-warning shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">待办事项</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">{{ pending_todos }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-tasks fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-info shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-info text-uppercase mb-1">未读消息</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">{{ unread_notifications }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-bell fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-8 mb-4">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+                <h6 class="m-0 font-weight-bold text-primary">最近入住老人</h6>
+                <a href="{{ url_for('elderly.list') }}" class="btn btn-sm btn-primary">查看全部</a>
+            </div>
+            <div class="card-body">
+                {% if recent_elderly %}
+                <div class="table-responsive">
+                    <table class="table table-bordered" width="100%" cellspacing="0">
+                        <thead>
+                            <tr>
+                                <th>姓名</th>
+                                <th>性别</th>
+                                <th>房间</th>
+                                <th>床位</th>
+                                <th>护理等级</th>
+                                <th>入住日期</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for elderly in recent_elderly %}
+                            <tr>
+                                <td>{{ elderly.name }}</td>
+                                <td>{{ elderly.gender or '-' }}</td>
+                                <td>{{ elderly.room_number or '-' }}</td>
+                                <td>{{ elderly.bed_number or '-' }}</td>
+                                <td>{{ elderly.care_level or '-' }}</td>
+                                <td>{{ elderly.check_in_date or '-' }}</td>
+                                <td>
+                                    <a href="{{ url_for('elderly.detail', elderly_id=elderly.id) }}" class="btn btn-sm btn-info">详情</a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted">暂无老人数据</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4 mb-4">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">快捷操作</h6>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="{{ url_for('elderly.create') }}" class="btn btn-primary btn-block">
+                        新增老人
+                    </a>
+                    <a href="{{ url_for('notification.schedule_medication_reminders') }}" class="btn btn-info btn-block">
+                        生成用药提醒
+                    </a>
+                    <a href="{{ url_for('notification.schedule_examination_reminders') }}" class="btn btn-warning btn-block">
+                        生成体检提醒
+                    </a>
+                    <a href="{{ url_for('equipment.list') }}" class="btn btn-success btn-block">
+                        康复设备预约
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="card shadow">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">系统说明</h6>
+            </div>
+            <div class="card-body">
+                <ul class="list-unstyled">
+                    <li><strong>入住评估：</strong>评估老人身体状况，确定护理等级</li>
+                    <li><strong>护理计划：</strong>制定个性化护理方案和用药计划</li>
+                    <li><strong>健康监测：</strong>记录日常健康数据，跟踪健康趋势</li>
+                    <li><strong>费用管理：</strong>自动冻结月度费用，欠费禁止用药</li>
+                    <li><strong>健康成果：</strong>康复数据查重，医生审核入库</li>
+                    <li><strong>设备预约：</strong>分级预约，扫码开机记录时长</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

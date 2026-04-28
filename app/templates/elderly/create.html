@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+
+{% block title %}新增老人 - 养老院管理系统{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">新增老人</h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <a href="{{ url_for('elderly.list') }}" class="btn btn-secondary">返回列表</a>
+    </div>
+</div>
+
+<div class="card shadow">
+    <div class="card-header py-3">
+        <h6 class="m-0 font-weight-bold text-primary">基本信息</h6>
+    </div>
+    <div class="card-body">
+        <form method="POST" action="{{ url_for('elderly.create') }}">
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label for="name" class="form-label">姓名 <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="name" name="name" required>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label for="gender" class="form-label">性别</label>
+                        <select class="form-select" id="gender" name="gender">
+                            <option value="">请选择</option>
+                            <option value="男">男</option>
+                            <option value="女">女</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label for="birth_date" class="form-label">出生日期</label>
+                        <input type="date" class="form-control" id="birth_date" name="birth_date">
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label for="id_card" class="form-label">身份证号</label>
+                        <input type="text" class="form-control" id="id_card" name="id_card">
+                    </div>
+                </div>
+            </div>
+            
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label for="phone" class="form-label">联系电话</label>
+                        <input type="tel" class="form-control" id="phone" name="phone">
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label for="check_in_date" class="form-label">入住日期</label>
+                        <input type="date" class="form-control" id="check_in_date" name="check_in_date">
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mb-3">
+                <label for="address" class="form-label">家庭地址</label>
+                <textarea class="form-control" id="address" name="address" rows="2"></textarea>
+            </div>
+            
+            <hr>
+            <h6 class="font-weight-bold">紧急联系人</h6>
+            
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label for="emergency_contact" class="form-label">紧急联系人姓名</label>
+                        <input type="text" class="form-control" id="emergency_contact" name="emergency_contact">
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label for="emergency_phone" class="form-label">紧急联系电话</label>
+                        <input type="tel" class="form-control" id="emergency_phone" name="emergency_phone">
+                    </div>
+                </div>
+            </div>
+            
+            <hr>
+            <h6 class="font-weight-bold">入住信息</h6>
+            
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label for="room_number" class="form-label">房间号</label>
+                        <input type="text" class="form-control" id="room_number" name="room_number">
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label for="bed_number" class="form-label">床位号</label>
+                        <input type="text" class="form-control" id="bed_number" name="bed_number">
+                    </div>
+                </div>
+            </div>
+            
+            <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                <a href="{{ url_for('elderly.list') }}" class="btn btn-secondary me-md-2">取消</a>
+                <button type="submit" class="btn btn-primary">保存</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

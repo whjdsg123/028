@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block title %}注册 - 养老院管理系统{% endblock %}
+
+{% block auth_content %}
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="card shadow-lg border-0 rounded-lg mt-5">
+            <div class="card-header"><h3 class="text-center font-weight-light my-4">创建账户</h3></div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('auth.register') }}">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <div class="form-floating mb-3 mb-md-0">
+                                <input class="form-control" id="username" name="username" type="text" placeholder="用户名" required />
+                                <label for="username">用户名</label>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-floating">
+                                <input class="form-control" id="name" name="name" type="text" placeholder="姓名" />
+                                <label for="name">姓名</label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-floating mb-3">
+                        <input class="form-control" id="email" name="email" type="email" placeholder="name@example.com" />
+                        <label for="email">邮箱</label>
+                    </div>
+                    <div class="form-floating mb-3">
+                        <select class="form-select" id="role" name="role">
+                            <option value="staff">行政人员</option>
+                            <option value="nurse">护工</option>
+                            <option value="doctor">医生</option>
+                            <option value="admin">管理员</option>
+                        </select>
+                        <label for="role">角色</label>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <div class="form-floating mb-3 mb-md-0">
+                                <input class="form-control" id="password" name="password" type="password" placeholder="创建密码" required />
+                                <label for="password">密码</label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-4 mb-0">
+                        <div class="d-grid"><button class="btn btn-primary btn-block" type="submit">创建账户</button></div>
+                    </div>
+                </form>
+            </div>
+            <div class="card-footer text-center py-3">
+                <div class="small"><a href="{{ url_for('auth.login') }}">已有账户？去登录</a></div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

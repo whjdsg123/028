@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}养老院管理系统{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { padding-top: 60px; }
+        .sidebar { position: fixed; top: 56px; bottom: 0; left: 0; z-index: 100; padding: 20px 0; overflow-x: hidden; overflow-y: auto; background-color: #f8f9fa; border-right: 1px solid #eee; }
+        .sidebar .nav-link { font-weight: 500; color: #333; }
+        .sidebar .nav-link.active { color: #007bff; }
+        .main-content { margin-left: 220px; padding: 20px; }
+        @media (max-width: 768px) { .sidebar { position: static; width: 100%; margin-bottom: 20px; } .main-content { margin-left: 0; } }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-md navbar-dark bg-primary fixed-top">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="{{ url_for('main.index') }}">养老院管理系统</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    {% if current_user.is_authenticated %}
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                                {{ current_user.name or current_user.username }}
+                                <span class="badge bg-warning">{{ current_user.role }}</span>
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li><a class="dropdown-item" href="{{ url_for('auth.profile') }}">个人资料</a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item" href="{{ url_for('auth.logout') }}">退出登录</a></li>
+                            </ul>
+                        </li>
+                    {% else %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('auth.login') }}">登录</a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    {% if current_user.is_authenticated %}
+    <div class="container-fluid">
+        <div class="row">
+            <nav class="col-md-2 d-none d-md-block sidebar">
+                <div class="sidebar-sticky">
+                    <ul class="nav flex-column">
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.endpoint == 'main.index' %}active{% endif %}" href="{{ url_for('main.index') }}">
+                                首页仪表盘
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {% if 'elderly' in request.endpoint %}active{% endif %}" href="{{ url_for('elderly.list') }}">
+                                老人管理
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {% if 'assessment' in request.endpoint %}active{% endif %}" href="{{ url_for('assessment.list') }}">
+                                入住评估
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {% if 'care_plan' in request.endpoint %}active{% endif %}" href="{{ url_for('care_plan.list') }}">
+                                护理计划
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {% if 'health' in request.endpoint %}active{% endif %}" href="{{ url_for('health.records') }}">
+                                健康监测
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {% if 'budget' in request.endpoint %}active{% endif %}" href="{{ url_for('budget.list') }}">
+                                费用管理
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {% if 'claim' in request.endpoint %}active{% endif %}" href="{{ url_for('claim.list') }}">
+                                健康成果
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {% if 'equipment' in request.endpoint %}active{% endif %}" href="{{ url_for('equipment.list') }}">
+                                康复设备
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {% if 'notification' in request.endpoint %}active{% endif %}" href="{{ url_for('notification.list') }}">
+                                消息通知
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('notification.todos') }}">
+                                待办事项
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </nav>
+
+            <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 main-content">
+                {% with messages = get_flashed_messages() %}
+                    {% if messages %}
+                        {% for message in messages %}
+                            <div class="alert alert-info alert-dismissible fade show" role="alert">
+                                {{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+                
+                {% block content %}{% endblock %}
+            </main>
+        </div>
+    </div>
+    {% else %}
+        <div class="container mt-5">
+            {% with messages = get_flashed_messages() %}
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="alert alert-info alert-dismissible fade show" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+            
+            {% block auth_content %}{% endblock %}
+        </div>
+    {% endif %}
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>
