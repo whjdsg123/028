@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+
+{% block title %}个人资料 - 养老院管理系统{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">个人资料</h1>
+</div>
+
+<div class="row">
+    <div class="col-lg-6">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">基本信息</h6>
+            </div>
+            <div class="card-body">
+                <table class="table table-borderless">
+                    <tbody>
+                        <tr>
+                            <th style="width: 30%;">用户名</th>
+                            <td>{{ user.username }}</td>
+                        </tr>
+                        <tr>
+                            <th>姓名</th>
+                            <td>{{ user.name or '-' }}</td>
+                        </tr>
+                        <tr>
+                            <th>角色</th>
+                            <td>
+                                {% if user.role == 'admin' %}
+                                    <span class="badge bg-danger">管理员</span>
+                                {% elif user.role == 'doctor' %}
+                                    <span class="badge bg-primary">医生</span>
+                                {% elif user.role == 'nurse' %}
+                                    <span class="badge bg-success">护工</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">行政人员</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>邮箱</th>
+                            <td>{{ user.email or '-' }}</td>
+                        </tr>
+                        <tr>
+                            <th>电话</th>
+                            <td>{{ user.phone or '-' }}</td>
+                        </tr>
+                        <tr>
+                            <th>注册时间</th>
+                            <td>{{ user.created_at.strftime('%Y-%m-%d %H:%M') if user.created_at else '-' }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">快捷链接</h6>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    {% if user.role == 'admin' %}
+                        <a href="{{ url_for('elderly.list') }}" class="btn btn-primary btn-block">
+                            老人管理
+                        </a>
+                        <a href="{{ url_for('budget.list') }}" class="btn btn-info btn-block">
+                            费用管理
+                        </a>
+                    {% endif %}
+                    
+                    {% if user.role == 'doctor' %}
+                        <a href="{{ url_for('assessment.list', status='pending') }}" class="btn btn-warning btn-block">
+                            待审核评估
+                        </a>
+                        <a href="{{ url_for('claim.list', status='pending') }}" class="btn btn-info btn-block">
+                            待审核健康成果
+                        </a>
+                        <a href="{{ url_for('care_plan.list') }}" class="btn btn-primary btn-block">
+                            护理计划
+                        </a>
+                    {% endif %}
+                    
+                    {% if user.role == 'nurse' %}
+                        <a href="{{ url_for('health.records') }}" class="btn btn-primary btn-block">
+                            健康记录
+                        </a>
+                        <a href="{{ url_for('claim.list') }}" class="btn btn-success btn-block">
+                            我的健康成果
+                        </a>
+                        <a href="{{ url_for('equipment.my_reservations') }}" class="btn btn-info btn-block">
+                            我的设备预约
+                        </a>
+                    {% endif %}
+                    
+                    <a href="{{ url_for('notification.todos') }}" class="btn btn-secondary btn-block">
+                        我的待办
+                    </a>
+                    <a href="{{ url_for('notification.list') }}" class="btn btn-light btn-block">
+                        消息通知
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
