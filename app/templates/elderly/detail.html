@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+
+{% block title %}老人详情 - {{ elderly.name }} - 养老院管理系统{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">老人详情</h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <a href="{{ url_for('elderly.edit', elderly_id=elderly.id) }}" class="btn btn-warning me-2">编辑</a>
+        {% if elderly.status == 'active' %}
+        <a href="{{ url_for('elderly.discharge', elderly_id=elderly.id) }}" class="btn btn-danger">退住</a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-4">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">基本信息</h6>
+            </div>
+            <div class="card-body">
+                <h5 class="card-title">{{ elderly.name }}</h5>
+                <p class="card-text">
+                    {% if elderly.status == 'active' %}
+                        <span class="badge bg-success">在院</span>
+                    {% elif elderly.status == 'discharged' %}
+                        <span class="badge bg-secondary">已退住</span>
+                    {% elif elderly.status == 'transferred' %}
+                        <span class="badge bg-info">已转出</span>
+                    {% endif %}
+                </p>
+                <hr>
+                <table class="table table-sm table-borderless">
+                    <tbody>
+                        <tr><th>性别</th><td>{{ elderly.gender or '-' }}</td></tr>
+                        <tr><th>年龄</th><td>{{ age or '-' }}岁</td></tr>
+                        <tr><th>身份证号</th><td>{{ elderly.id_card or '-' }}</td></tr>
+                        <tr><th>电话</th><td>{{ elderly.phone or '-' }}</td></tr>
+                        <tr><th>地址</th><td>{{ elderly.address or '-' }}</td></tr>
+                        <tr><th>紧急联系人</th><td>{{ elderly.emergency_contact or '-' }}</td></tr>
+                        <tr><th>紧急电话</th><td>{{ elderly.emergency_phone or '-' }}</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">入住信息</h6>
+            </div>
+            <div class="card-body">
+                <table class="table table-sm table-borderless">
+                    <tbody>
+                        <tr><th>房间号</th><td>{{ elderly.room_number or '-' }}</td></tr>
+                        <tr><th>床位号</th><td>{{ elderly.bed_number or '-' }}</td></tr>
+                        <tr><th>护理等级</th><td>{{ elderly.care_level or '-' }}</td></tr>
+                        <tr><th>入住日期</th><td>{{ elderly.check_in_date or '-' }}</td></tr>
+                        {% if elderly.check_out_date %}
+                        <tr><th>退住日期</th><td>{{ elderly.check_out_date }}</td></tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">快捷操作</h6>
+            </div>
+            <div class="card-body">
+                <div class="row g-2">
+                    <div class="col-md-4">
+                        <a href="{{ url_for('assessment.create', elderly_id=elderly.id) }}" class="btn btn-primary w-100">
+                            新建评估
+                        </a>
+                    </div>
+                    <div class="col-md-4">
+                        <a href="{{ url_for('care_plan.create', elderly_id=elderly.id) }}" class="btn btn-info w-100">
+                            护理计划
+                        </a>
+                    </div>
+                    <div class="col-md-4">
+                        <a href="{{ url_for('health.create_record', elderly_id=elderly.id) }}" class="btn btn-success w-100">
+                            健康记录
+                        </a>
+                    </div>
+                    <div class="col-md-4">
+                        <a href="{{ url_for('budget.elderly_budgets', elderly_id=elderly.id) }}" class="btn btn-warning w-100">
+                            费用管理
+                        </a>
+                    </div>
+                    <div class="col-md-4">
+                        <a href="{{ url_for('claim.create', elderly_id=elderly.id) }}" class="btn btn-secondary w-100">
+                            健康成果
+                        </a>
+                    </div>
+                    <div class="col-md-4">
+                        <a href="{{ url_for('equipment.create_reservation', elderly_id=elderly.id) }}" class="btn btn-dark w-100">
+                            设备预约
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {% if latest_assessment %}
+        <div class="card shadow mb-4">
+            <div class="card-header py-3 d-flex justify-content-between align-items-center">
+                <h6 class="m-0 font-weight-bold text-primary">最新评估</h6>
+                <a href="{{ url_for('assessment.detail', assessment_id=latest_assessment.id) }}" class="btn btn-sm btn-info">查看详情</a>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <p><strong>评估日期：</strong>{{ latest_assessment.assessment_date }}</p>
+                        <p><strong>评估类型：</strong>{{ latest_assessment.assessment_type }}</p>
+                        <p><strong>推荐护理等级：</strong>{{ latest_assessment.recommended_care_level or '-' }}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <p><strong>状态：</strong>
+                            {% if latest_assessment.status == 'pending' %}
+                                <span class="badge bg-warning">待审核</span>
+                            {% elif latest_assessment.status == 'approved' %}
+                                <span class="badge bg-success">已通过</span>
+                            {% elif latest_assessment.status == 'rejected' %}
+                                <span class="badge bg-danger">已拒绝</span>
+                            {% else %}
+                                {{ latest_assessment.status }}
+                            {% endif %}
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if active_care_plan %}
+        <div class="card shadow mb-4">
+            <div class="card-header py-3 d-flex justify-content-between align-items-center">
+                <h6 class="m-0 font-weight-bold text-primary">当前护理计划</h6>
+                <a href="{{ url_for('care_plan.detail', plan_id=active_care_plan.id) }}" class="btn btn-sm btn-info">查看详情</a>
+            </div>
+            <div class="card-body">
+                <p><strong>有效期：</strong>{{ active_care_plan.start_date }} 至 {{ active_care_plan.end_date or '长期' }}</p>
+                {% if active_care_plan.daily_care %}
+                <p><strong>日常护理：</strong>{{ active_care_plan.daily_care[:200] }}{% if active_care_plan.daily_care|length > 200 %}...{% endif %}</p>
+                {% endif %}
+                {% if active_care_plan.special_notes %}
+                <p><strong>特别注意：</strong>{{ active_care_plan.special_notes }}</p>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
