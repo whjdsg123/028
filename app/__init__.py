@@ -14,6 +14,8 @@ def create_app(config_class=Config):
     app = Flask(__name__)
     app.config.from_object(config_class)
     
+    app.config['SCHEDULER_API_ENABLED'] = True
+    
     db.init_app(app)
     login_manager.init_app(app)
     mail.init_app(app)
@@ -50,5 +52,8 @@ def create_app(config_class=Config):
     
     with app.app_context():
         db.create_all()
+    
+    from app.services.scheduler import init_scheduler
+    init_scheduler(app)
     
     return app

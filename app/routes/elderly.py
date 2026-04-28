@@ -2,6 +2,7 @@ from flask import Blueprint, render_template, redirect, url_for, flash, request,
 from flask_login import login_required, current_user
 from app.models import Elderly, Assessment, CarePlan
 from app import db
+from app.services import create_monthly_budget_for_elderly
 from datetime import datetime, date
 from dateutil.relativedelta import relativedelta
 
@@ -72,9 +73,18 @@ def create():
         )
         
         db.session.add(new_elderly)
+        db.session.flush()
+        
+        today = date.today()
+        success, message = create_monthly_budget_for_elderly(new_elderly.id, today.year, today.month)
+        
         db.session.commit()
         
-        flash('老人信息创建成功')
+        if success:
+            flash(f'老人信息创建成功。{message}')
+        else:
+            flash(f'老人信息创建成功。预算创建警告: {message}')
+        
         return redirect(url_for('elderly.detail', elderly_id=new_elderly.id))
     
     return render_template('elderly/create.html')

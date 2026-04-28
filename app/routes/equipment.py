@@ -2,26 +2,17 @@ from flask import Blueprint, render_template, redirect, url_for, flash, request,
 from flask_login import login_required, current_user
 from app.models import RehabilitationEquipment, EquipmentReservation, Elderly, User, Assessment
 from app import db
+from app.services import (
+    generate_equipment_qr_code,
+    can_elderly_use_equipment,
+    get_allowed_equipment_types,
+    get_elderly_priority
+)
 from config import Config
 from datetime import datetime, date, time, timedelta
 import json
 
 equipment = Blueprint('equipment', __name__)
-
-def get_elderly_priority(elderly_id):
-    latest_assessment = Assessment.query.filter_by(
-        elderly_id=elderly_id,
-        status='approved'
-    ).order_by(Assessment.assessment_date.desc()).first()
-    
-    if latest_assessment:
-        care_level = latest_assessment.recommended_care_level
-        if care_level in ['level4', '特护']:
-            return 'critical'
-        elif care_level in ['level3']:
-            return 'high'
-    
-    return 'normal'
 
 def check_time_conflict(equipment_id, reservation_date, start_time, end_time, exclude_id=None):
     query = EquipmentReservation.query.filter(
@@ -93,21 +84,33 @@ def create_equipment():
         return redirect(url_for('equipment.list'))
     
     if request.method == 'POST':
+        serial_number = request.form.get('serial_number')
+        qr_code = request.form.get('qr_code')
+        
+        if not qr_code and serial_number:
+            temp_id = int(datetime.utcnow().timestamp())
+            qr_code = generate_equipment_qr_code(temp_id, serial_number)
+        
         new_equipment = RehabilitationEquipment(
             name=request.form.get('name'),
             type=request.form.get('type'),
             model=request.form.get('model'),
-            serial_number=request.form.get('serial_number'),
-            qr_code=request.form.get('qr_code'),
+            serial_number=serial_number,
+            qr_code=qr_code,
             location=request.form.get('location'),
             purchase_date=datetime.strptime(request.form.get('purchase_date'), '%Y-%m-%d').date() if request.form.get('purchase_date') else None,
             maintenance_interval_days=request.form.get('maintenance_interval_days', type=int)
         )
         
         db.session.add(new_equipment)
+        db.session.flush()
+        
+        if not new_equipment.qr_code:
+            new_equipment.qr_code = generate_equipment_qr_code(new_equipment.id, new_equipment.serial_number or str(new_equipment.id))
+        
         db.session.commit()
         
-        flash('设备创建成功')
+        flash(f'设备创建成功，二维码已自动生成')
         return redirect(url_for('equipment.detail', equipment_id=new_equipment.id))
     
     return render_template('equipment/create_equipment.html')
@@ -145,6 +148,8 @@ def create_reservation(elderly_id):
     elderly = Elderly.query.get_or_404(elderly_id)
     priority = get_elderly_priority(elderly_id)
     
+    allowed_types = get_allowed_equipment_types(elderly_id)
+    
     if request.method == 'POST':
         equipment_id = request.form.get('equipment_id', type=int)
         reservation_date_str = request.form.get('reservation_date')
@@ -171,6 +176,16 @@ def create_reservation(elderly_id):
         equipment_info = RehabilitationEquipment.query.get(equipment_id)
         if not equipment_info or equipment_info.status not in ['available', 'reserved']:
             flash('该设备当前不可预约')
+            return redirect(request.referrer or url_for('equipment.list'))
+        
+        if equipment_info.type not in allowed_types:
+            type_name = {
+                'physiotherapy': '理疗仪',
+                'walking_aid': '助行器',
+                'exercise': '运动器材',
+                'other': '其他设备'
+            }.get(equipment_info.type, equipment_info.type)
+            flash(f'根据 {elderly.name} 的身体状况（护理等级：{elderly.care_level or "未评估"}），不允许预约{type_name}类型的设备。允许的设备类型：{allowed_types}')
             return redirect(request.referrer or url_for('equipment.list'))
         
         has_conflict, conflicting_res = check_time_conflict(
@@ -208,13 +223,25 @@ def create_reservation(elderly_id):
     
     available_equipments = RehabilitationEquipment.query.filter_by(
         status='available'
+    ).filter(
+        RehabilitationEquipment.type.in_(allowed_types)
     ).all()
+    
+    type_names = {
+        'physiotherapy': '理疗仪',
+        'walking_aid': '助行器',
+        'exercise': '运动器材',
+        'other': '其他设备'
+    }
+    allowed_type_names = [type_names.get(t, t) for t in allowed_types]
     
     return render_template('equipment/create_reservation.html',
         elderly=elderly,
         available_equipments=available_equipments,
         current_priority=priority,
-        priorities=Config.EQUIPMENT_PRIORITIES
+        priorities=Config.EQUIPMENT_PRIORITIES,
+        allowed_types=allowed_types,
+        allowed_type_names=allowed_type_names
     )
 
 @equipment.route('/reservation/<int:reservation_id>')

@@ -2,42 +2,10 @@ from flask import Blueprint, render_template, redirect, url_for, flash, request,
 from flask_login import login_required, current_user
 from app.models import HealthClaim, Elderly, User
 from app import db
+from app.services import check_duplicate_claims
 from datetime import datetime, timedelta
 
 claim = Blueprint('claim', __name__)
-
-def check_for_duplicates(elderly_id, claim_type, description, evidence_data):
-    thirty_days_ago = datetime.utcnow() - timedelta(days=30)
-    
-    similar_claims = HealthClaim.query.filter(
-        HealthClaim.elderly_id == elderly_id,
-        HealthClaim.claim_type == claim_type,
-        HealthClaim.submitted_at >= thirty_days_ago,
-        HealthClaim.status.in_(['pending', 'approved'])
-    ).all()
-    
-    duplicates = []
-    for existing_claim in similar_claims:
-        similarity_score = 0
-        if existing_claim.description:
-            common_words = set(description.lower().split()) & set(existing_claim.description.lower().split())
-            total_words = set(description.lower().split()) | set(existing_claim.description.lower().split())
-            if total_words:
-                similarity_score = len(common_words) / len(total_words)
-        
-        if evidence_data and existing_claim.evidence_data:
-            if evidence_data == existing_claim.evidence_data:
-                similarity_score = max(similarity_score, 1.0)
-        
-        if similarity_score > 0.6:
-            duplicates.append({
-                'id': existing_claim.id,
-                'title': existing_claim.title,
-                'submitted_at': existing_claim.submitted_at.isoformat(),
-                'similarity': round(similarity_score * 100, 2)
-            })
-    
-    return duplicates
 
 @claim.route('/')
 @login_required
@@ -96,13 +64,53 @@ def create(elderly_id):
         title = request.form.get('title')
         description = request.form.get('description', '')
         evidence_data = request.form.get('evidence_data', '')
+        force_submit = request.form.get('force_submit') == 'true'
         
-        duplicates = check_for_duplicates(
+        duplicates = check_duplicate_claims(
             elderly_id,
             claim_type,
             description,
             evidence_data
         )
+        
+        if duplicates:
+            exact_duplicates = [d for d in duplicates if d['similarity'] >= 100]
+            high_similarity = [d for d in duplicates if 60 <= d['similarity'] < 100]
+            
+            if exact_duplicates and not force_submit:
+                duplicate_info = ', '.join([f"#{d['id']} - {d['title']} (100%相同)" for d in exact_duplicates])
+                flash(f'检测到完全相同的健康成果记录: {duplicate_info}。请确认是否为重复提交，如确认不是重复，请勾选"确认不是重复提交"后重试。')
+                return render_template('claim/create.html', 
+                    elderly=elderly,
+                    duplicates=duplicates,
+                    exact_duplicates=exact_duplicates,
+                    high_similarity=high_similarity,
+                    submitted_data={
+                        'claim_type': claim_type,
+                        'title': title,
+                        'description': description,
+                        'evidence_data': evidence_data
+                    }
+                )
+            
+            if high_similarity and not force_submit:
+                new_claim = HealthClaim(
+                    elderly_id=elderly_id,
+                    nurse_id=current_user.id,
+                    claim_type=claim_type,
+                    title=title,
+                    description=description,
+                    evidence_data=evidence_data
+                )
+                new_claim.status = 'duplicate'
+                new_claim.duplicate_check_result = str(duplicates)
+                
+                db.session.add(new_claim)
+                db.session.commit()
+                
+                similar_info = ', '.join([f"#{d['id']} - {d['title']} ({d['similarity']}%相似)" for d in high_similarity])
+                flash(f'检测到相似的健康成果记录: {similar_info}。记录已保存，需要确认提交后才能进入审核流程。')
+                return redirect(url_for('claim.detail', claim_id=new_claim.id))
         
         new_claim = HealthClaim(
             elderly_id=elderly_id,
@@ -113,18 +121,13 @@ def create(elderly_id):
             evidence_data=evidence_data
         )
         
-        if duplicates:
-            new_claim.status = 'duplicate'
-            new_claim.duplicate_check_result = str(duplicates)
-            flash('检测到相似的健康成果记录，请确认是否为重复提交')
-        else:
-            new_claim.status = 'pending'
-            new_claim.duplicate_check_result = '未检测到重复记录'
-            flash('健康成果已提交，等待医生审核')
+        new_claim.status = 'pending'
+        new_claim.duplicate_check_result = '未检测到重复记录' if not duplicates else '已确认提交（原检测到相似记录）'
         
         db.session.add(new_claim)
         db.session.commit()
         
+        flash('健康成果已提交，等待医生审核')
         return redirect(url_for('claim.detail', claim_id=new_claim.id))
     
     return render_template('claim/create.html', elderly=elderly)

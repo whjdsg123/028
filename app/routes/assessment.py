@@ -2,6 +2,7 @@ from flask import Blueprint, render_template, redirect, url_for, flash, request,
 from flask_login import login_required, current_user
 from app.models import Assessment, Elderly, User
 from app import db
+from app.services import update_care_plan_after_assessment
 from datetime import datetime, date
 
 assessment = Blueprint('assessment', __name__)
@@ -122,12 +123,14 @@ def approve(assessment_id):
     assessment_info.approved_by = current_user.id
     assessment_info.approved_at = datetime.utcnow()
     
-    if assessment_info.recommended_care_level:
-        elderly = Elderly.query.get(assessment_info.elderly_id)
-        elderly.care_level = assessment_info.recommended_care_level
-    
     db.session.commit()
-    flash('评估已审核通过')
+    
+    success, message = update_care_plan_after_assessment(assessment_id)
+    
+    if success:
+        flash(f'评估已审核通过。{message}')
+    else:
+        flash(f'评估已审核通过，但护理计划更新失败: {message}')
     
     return redirect(url_for('assessment.detail', assessment_id=assessment_id))
 
